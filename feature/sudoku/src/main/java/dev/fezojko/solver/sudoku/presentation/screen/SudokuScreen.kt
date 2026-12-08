@@ -180,7 +180,13 @@ fun SudokuScreen(
                     Text("Sudoku")
                 },
                 navigationIcon = {
-                    BackButton(onClick = onBackClick)
+                    BackButton(onClick = {
+                        if (vm.screenState == SudokuScreenState.PhotoingScreenState) {
+                            vm.screenState = SudokuScreenState.EditingScreenState
+                        } else {
+                            onBackClick()
+                        }
+                    })
                 },
                 actions = {
                     when (vm.screenState) {
@@ -633,6 +639,7 @@ private fun SudokuEditableValuePickerScrollableRow(
     Column {
         Text(
             description,
+            modifier = Modifier.padding(horizontal = 16.dp),
             fontSize = with(density) {
                 size.toSp() * 0.4f
             },

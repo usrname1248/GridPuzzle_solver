@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 
 @Immutable
 data class SudokuColors(
-    val screenBackground: Color,
     val sudokuBorder: Color,
     val tileBackground: Color,
     val specialTileBackground: Color,
@@ -23,7 +22,6 @@ val LocalSudokuColors = staticCompositionLocalOf<SudokuColors> {
 }
 
 val LightSudokuColors = SudokuColors(
-    screenBackground = Color(0xFFF5F5F5),
     sudokuBorder = Color(0xFF212121),
     tileBackground = Color.White,
     specialTileBackground = Color(0xFFE3F2FD),
@@ -36,13 +34,12 @@ val LightSudokuColors = SudokuColors(
 )
 
 val DarkSudokuColors = SudokuColors(
-    screenBackground = Color(0xFF121212),
     sudokuBorder = Color(0xFFE0E0E0),
-    tileBackground = Color(0xFF1E1E1E),
-    specialTileBackground = Color(0xFF0D47A1).copy(alpha = 0.2f),
+    tileBackground = Color(0xFF0A0A0A),
+    specialTileBackground = Color(0xFF312D2D),
     textValueColor = Color(0xFFE0E0E0),
     tileErrorBackground = Color(0xFFB01919),
-    areaErrorBackground = Color(0xFF330E0E),
+    areaErrorBackground = Color(0xFF4B1414),
     markedAsReasonTileBackground = Color(0xFF304127),
     markedAsAreaTileBackground = Color(0xFF383623),
     markedAsAddedTileBackground = Color(0xFF2E7D32),

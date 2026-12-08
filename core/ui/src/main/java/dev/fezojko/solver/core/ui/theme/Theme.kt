@@ -8,24 +8,35 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = Peach80,
     secondary = PeachGrey80,
-    tertiary = WarmOrange80
+    tertiary = WarmOrange80,
+    background = Peach10,
+    surface = Peach10,
+    surfaceContainer = Peach20,
+    primaryContainer = Peach20,
+    onPrimaryContainer = Color.White,
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = Peach40,
     secondary = PeachGrey40,
-    tertiary = WarmOrange40
+    tertiary = WarmOrange40,
+    background = Peach95,
+    surface = Peach95,
+    surfaceContainer = Peach90,
+    onPrimaryContainer = Color.Black,
+    primaryContainer = Peach90,
 )
 
 @Composable
 fun GridPuzzleSolverTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
