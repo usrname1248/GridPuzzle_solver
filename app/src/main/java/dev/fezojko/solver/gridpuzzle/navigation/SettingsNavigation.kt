@@ -2,16 +2,30 @@ package dev.fezojko.solver.gridpuzzle.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import dev.fezojko.solver.core.ui.navigation.GeneralSubNavigationDestination
 import dev.fezojko.solver.gridpuzzle.R
+import dev.fezojko.solver.gridpuzzle.settings.sudoku.SudokuSettingsScreen
+import dev.fezojko.solver.gridpuzzle.settings.sudoku.UiSettingsScreen
 import kotlinx.serialization.Serializable
 
-sealed interface SettingsScreenItem: MainNavigationDestination {
+fun NavGraphBuilder.settingsNavigation(navController: NavHostController) {
+    composable<SettingsScreenItem.Sudoku> {
+        SudokuSettingsScreen {
+            navController.popBackStack<SettingsScreenItem.Sudoku>(inclusive = true)
+        }
+    }
 
-    val label: String
-        @Composable get
+    composable<SettingsScreenItem.Ui> {
+        UiSettingsScreen {
+            navController.popBackStack<SettingsScreenItem.Ui>(inclusive = true)
+        }
+    }
+}
 
-    val iconRes: Int
-
+sealed interface SettingsScreenItem: GeneralSubNavigationDestination {
     @Serializable
     object Sudoku: SettingsScreenItem {
         override val label: String
@@ -30,7 +44,7 @@ sealed interface SettingsScreenItem: MainNavigationDestination {
     }
 
     companion object {
-        val sudokuMenuItems: List<SettingsScreenItem> = listOf(
+        val settingsMenuItems: List<SettingsScreenItem> = listOf(
             Ui, Sudoku,
         )
     }

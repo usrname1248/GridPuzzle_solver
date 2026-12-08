@@ -2,6 +2,7 @@ package dev.fezojko.solver.gridpuzzle.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import dev.fezojko.solver.core.ui.navigation.MainNavigationDestination
 import dev.fezojko.solver.gridpuzzle.R
 import kotlinx.serialization.Serializable
 
@@ -48,5 +49,3 @@ sealed interface  MainScreenItem: MainNavigationDestination {
 
 @Serializable
 object MainScreenDestination: MainNavigationDestination
-
-interface MainNavigationDestination

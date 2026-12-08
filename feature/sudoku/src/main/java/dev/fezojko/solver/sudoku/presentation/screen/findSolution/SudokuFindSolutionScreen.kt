@@ -1,5 +1,6 @@
-package dev.fezojko.solver.sudoku.presentation.screen
+package dev.fezojko.solver.sudoku.presentation.screen.findSolution
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -114,7 +115,7 @@ import org.koin.core.parameter.parametersOf
 import kotlin.coroutines.resume
 
 private const val pickerItemRawSize = 40
-private const val cameraPermission = android.Manifest.permission.CAMERA
+private const val cameraPermission = Manifest.permission.CAMERA
 
 private data class EditIconData(
     @param:DrawableRes val drawableRes: Int,
@@ -130,12 +131,12 @@ private data class EditIconData(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SudokuScreen(
+fun SudokuFindSolutionScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     val hasCameraPermission = context.checkSelfPermission(cameraPermission) == PackageManager.PERMISSION_GRANTED
-    val vm = koinViewModel<SudokuViewModel>(
+    val vm = koinViewModel<SudokuFindSolutionViewModel>(
         parameters = {
             parametersOf(
                 if (hasCameraPermission) SudokuScreenState.PhotoingScreenState else SudokuScreenState.EditingScreenState,

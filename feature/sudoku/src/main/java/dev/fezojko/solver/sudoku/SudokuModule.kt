@@ -5,7 +5,7 @@ import dev.fezojko.solver.core.textrecognition.textRecognitionModule
 import dev.fezojko.solver.sudoku.data.SudokuRepository
 import dev.fezojko.solver.sudoku.data.SudokuRepositoryImpl
 import dev.fezojko.solver.sudoku.domain.ProcessSudokuImageUseCase
-import dev.fezojko.solver.sudoku.presentation.screen.SudokuViewModel
+import dev.fezojko.solver.sudoku.presentation.screen.findSolution.SudokuFindSolutionViewModel
 import dev.fezojko.solver.sudoku.presentation.screen.uiModels.SudokuScreenState
 import dev.fezojko.solver.sudoku.util.DefaultDispatcherProvider
 import dev.fezojko.solver.sudoku.util.DispatcherProvider
@@ -36,7 +36,7 @@ val sudokuModule = module {
     }
 
     viewModel { (initialState: SudokuScreenState) ->
-        SudokuViewModel(
+        SudokuFindSolutionViewModel(
             savedStateHandle = get(),
             sudokuRepository = get(),
             initialState = initialState,

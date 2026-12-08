@@ -68,6 +68,7 @@ import dev.fezojko.solver.sudoku.domain.ProcessSudokuImageUseCase
 import dev.fezojko.solver.sudoku.model.SudokuPosition
 import dev.fezojko.solver.sudoku.presentation.component.BorderSide
 import dev.fezojko.solver.sudoku.presentation.component.SudokuField
+import dev.fezojko.solver.sudoku.presentation.screen.findSolution.CameraPreview
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

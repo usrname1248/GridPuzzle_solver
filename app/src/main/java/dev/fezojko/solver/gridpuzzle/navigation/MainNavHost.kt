@@ -7,11 +7,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dev.fezojko.solver.core.ui.theme.GridPuzzleSolverTheme
 import dev.fezojko.solver.gridpuzzle.settings.SettingsScreen
-import dev.fezojko.solver.gridpuzzle.settings.sudoku.SudokuSettingsScreen
-import dev.fezojko.solver.gridpuzzle.settings.sudoku.UiSettingsScreen
 import dev.fezojko.solver.gridpuzzle.ui.ConstructionScreen
 import dev.fezojko.solver.gridpuzzle.ui.theme.MainScreen
 import dev.fezojko.solver.sudoku.presentation.screen.SudokuMainScreen
+import dev.fezojko.solver.sudoku.presentation.sudokuNavigation
 
 @Composable
 fun MainNavHost(
@@ -32,10 +31,15 @@ fun MainNavHost(
         }
 
         composable<MainScreenItem.Sudoku> {
-            SudokuMainScreen {
-                // navController.popBackStack() this creates issues with double click, cannot use it for now until fixed
-                navController.popBackStack<MainScreenDestination>(inclusive = false)
-            }
+            SudokuMainScreen(
+                onNavigateToSubscreenClick = { destination ->
+                    navController.navigate(destination)
+                },
+                onBackClick = {
+                    // navController.popBackStack() this creates issues with double click, cannot use it for now until fixed
+                    navController.popBackStack<MainScreenDestination>(inclusive = false)
+                }
+            )
         }
 
         composable<MainScreenItem.Settings> {
@@ -49,18 +53,6 @@ fun MainNavHost(
             )
         }
 
-        composable<SettingsScreenItem.Sudoku> {
-            SudokuSettingsScreen {
-                navController.popBackStack<MainScreenItem.Settings>(inclusive = false)
-            }
-        }
-
-        composable<SettingsScreenItem.Ui> {
-            UiSettingsScreen {
-                navController.popBackStack<MainScreenItem.Settings>(inclusive = false)
-            }
-        }
-
         composable<MainScreenItem.Other> {
             GridPuzzleSolverTheme {
                 ConstructionScreen {
@@ -68,5 +60,8 @@ fun MainNavHost(
                 }
             }
         }
+
+        sudokuNavigation(navController)
+        settingsNavigation(navController)
     }
 }

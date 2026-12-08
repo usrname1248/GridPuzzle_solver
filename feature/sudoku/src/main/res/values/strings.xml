@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="sudoku">Sudoku</string>
+    <string name="sudoku_navigation_find_solution">Need help with sudoku</string>
     <string name="fixed_sudoku_values_subtitle">Predefined / fixed values:</string>
     <string name="already_solved_sudoku_values_subtitle">Already solved values:</string>
     <string name="content_description_exit_edit">exit edit mode</string>

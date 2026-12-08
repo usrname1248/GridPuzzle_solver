@@ -1,4 +1,4 @@
-package dev.fezojko.solver.sudoku.presentation.screen
+package dev.fezojko.solver.sudoku.presentation.screen.findSolution
 
 import android.os.Bundle
 import androidx.compose.runtime.MutableState
@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-class SudokuViewModel(
+class SudokuFindSolutionViewModel(
     savedStateHandle: SavedStateHandle,
     private val sudokuRepository: SudokuRepository,
     initialState: SudokuScreenState
