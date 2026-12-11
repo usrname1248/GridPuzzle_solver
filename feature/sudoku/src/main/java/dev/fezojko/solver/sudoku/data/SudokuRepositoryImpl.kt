@@ -11,6 +11,9 @@ import dev.fezojko.solver.sudoku.model.SudokuTileValueFullSolvedModel
 import dev.fezojko.solver.sudoku.model.SudokuTileValueInputModel
 import dev.fezojko.solver.sudoku.util.DefaultDispatcherProvider
 import dev.fezojko.solver.sudoku.util.DispatcherProvider
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -49,7 +52,8 @@ class SudokuRepositoryImpl(
 
     override suspend fun solve(
         values: List<SudokuTileValueInputModel>,
-        fieldParams: SudokuFieldInputModel
+        fieldParams: SudokuFieldInputModel,
+        allowGuessing: Boolean
     ): Flow<SudokuResult> = flow {
         val sudokuField = SudokuField(
             valuesInputModel = values,
@@ -70,7 +74,8 @@ class SudokuRepositoryImpl(
             sudokuField = sudokuField,
             onPartialResultFound = {
                 emit(it)
-            }
+            },
+            allowGuessing = allowGuessing
         )?.let {
             emit(it)
             return@flow
@@ -86,6 +91,7 @@ class SudokuRepositoryImpl(
     private suspend fun solveInternal(
         sudokuField: SudokuField,
         onPartialResultFound: suspend (PartiallySolvedSudokuResult) -> Unit,
+        allowGuessing: Boolean,
     ): FinalSudokuResult.Failure? {
         while (true) {
             if (sudokuField.isSolved()) {
@@ -102,10 +108,14 @@ class SudokuRepositoryImpl(
 
             if (founds.isEmpty()) {
                 // make a guess
-                return startGuessing(
-                    sudokuField,
-                    onPartialResultFound
-                )
+                return if (allowGuessing) {
+                    startGuessing(
+                        sudokuField,
+                        onPartialResultFound
+                    )
+                } else {
+                    FinalSudokuResult.Failure.NoSolutionFound
+                }
             } else {
                 founds.values.forEach { found ->
                     onSolutionForTileFound(found, sudokuField, onPartialResultFound)
@@ -118,13 +128,15 @@ class SudokuRepositoryImpl(
         sudokuField: SudokuField,
         onPartialResultFound: suspend (PartiallySolvedSudokuResult) -> Unit,
     ): FinalSudokuResult.Failure? {
-        val alreadyGuessedValues = mutableListOf<Pair<SudokuPosition, Int>>()
+        val alreadyGuessedValues = mutableMapOf<SudokuPosition, MutableList<Int>>()
 
         while (true) {
             val partialResults = mutableListOf<PartiallySolvedSudokuResult>()
-            val newGuess = sudokuField.getFirstUnsolvedValue(alreadyGuessedValues)
+            val newGuess = sudokuField.getTileWithLeastOptions(alreadyGuessedValues)
                 ?: return FinalSudokuResult.Failure.NoSolutionFound
-            alreadyGuessedValues.add(newGuess)
+            alreadyGuessedValues[newGuess.first]?.add(newGuess.second)?:run {
+                alreadyGuessedValues[newGuess.first] = mutableListOf(newGuess.second)
+            }
             val finalResult = this.solveInternal(
                 sudokuField = sudokuField.createNewFieldWithGuessedValue(
                     newGuess.second,
@@ -132,7 +144,8 @@ class SudokuRepositoryImpl(
                 ),
                 onPartialResultFound = {
                     partialResults.add(it)
-                }
+                },
+                allowGuessing = true
             )
 
             if (finalResult == null) {
@@ -251,5 +264,152 @@ class SudokuRepositoryImpl(
         }
 
         return founds
+    }
+
+    override suspend fun generate(
+        fieldParams: SudokuFieldInputModel,
+//        difficulty: SudokuDifficulty
+    ): List<SudokuTileValueFullSolvedModel.FixedTileValue> {
+        val field = generateFilledSudoku(fieldParams)
+        return unsolveSudoku(field.valueByPositionMap.mapValues { it.value.tileValue.valueOrNull()!! }, field.areasByPosition)
+    }
+
+    private suspend fun generateFilledSudoku(
+        fieldParams: SudokuFieldInputModel
+    ): SudokuField {
+        while (true) {
+            val field = SudokuField(
+                valuesInputModel = emptyList(),
+                areasInputModel = fieldParams.areasInputModel
+            )
+
+            do {
+                val emptyTiles =
+                    field.allValues.filter { it.tileValue is SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue }
+                val randomTile = emptyTiles.random()
+                val possibleValues = (randomTile.tileValue as SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue).possibleValues
+                if (possibleValues.isEmpty()) {
+                    return generateFilledSudoku(fieldParams)
+                }
+                val randomValue = possibleValues.random()
+                field.setNumberToPosition(
+                    value = randomValue,
+                    position = randomTile.position,
+                    isFixed = true
+                )
+
+                if (field.findFirstInvalidEntry() != null || field.hasDeadEnd()) {
+                    return generateFilledSudoku(fieldParams)
+                }
+
+                val founds: MutableMap<SudokuPosition, ItemSolution> =
+                    findSingleOptionInAllAreas(field)
+
+                founds.values.forEach { found ->
+                    onSolutionForTileFound(found, field) {}
+                }
+            } while (emptyTiles.size.times(3) > field.allValues.size.times(2))
+
+            val result = solveInternal(
+                field,
+                onPartialResultFound = {},
+                allowGuessing = true,
+            )
+
+            if (result == null) {
+                return field
+            }
+        }
+    }
+
+    private suspend fun unsolveSudoku(
+        values: Map<SudokuPosition, Int>,
+        areasByPosition: Map<SudokuPosition, List<SudokuArea>>
+    ): List<SudokuTileValueFullSolvedModel.FixedTileValue> {
+        val currentValues = values.toMutableMap()
+        val tilesWaitingToCheck = values.keys.toMutableSet()
+        val notRemovablePositions = mutableSetOf<SudokuPosition>()
+
+        do {
+            val suggestedToRemove = tilesWaitingToCheck.random()
+            if (canBeRemoved(
+                    position = suggestedToRemove,
+                    currentValues = currentValues,
+                    areasByPosition = areasByPosition
+                )
+            ) {
+                currentValues.remove(suggestedToRemove)
+            } else {
+                notRemovablePositions.add(suggestedToRemove)
+            }
+
+            tilesWaitingToCheck.remove(suggestedToRemove)
+        } while (tilesWaitingToCheck.isNotEmpty())
+
+        return notRemovablePositions.toList().map {
+            SudokuTileValueFullSolvedModel.FixedTileValue(
+                value = currentValues.getValue(it),
+                position = it
+            )
+        }
+    }
+
+    private suspend fun canBeRemoved(
+        position: SudokuPosition,
+        currentValues: Map<SudokuPosition, Int>,
+        areasByPosition: Map<SudokuPosition, List<SudokuArea>>
+    ): Boolean = coroutineScope {
+        val areasWithThisTile = areasByPosition.getValue(position)
+        val size = areasWithThisTile.size
+        val channel = Channel<Boolean>(capacity = size)
+        areasWithThisTile.forEach { area ->
+            val result = canTileBeRemovedFromArea(
+                currentlySearchedPosition = position,
+                currentlySearchedArea = area,
+                currentValues = currentValues,
+                areasByPosition = areasByPosition
+            )
+            channel.send(result)
+        }
+
+        repeat(size) {
+            val found = channel.receive()
+            if (found) {
+                // FIRST RESULT FOUND: Cancel all other pending scans immediately
+                coroutineContext.cancelChildren()
+                return@coroutineScope true
+            }
+        }
+
+        return@coroutineScope false
+    }
+
+    private fun canTileBeRemovedFromArea(
+        currentlySearchedPosition: SudokuPosition,
+        currentlySearchedArea: SudokuArea,
+        currentValues: Map<SudokuPosition, Int>,
+        areasByPosition: Map<SudokuPosition, List<SudokuArea>>
+    ): Boolean {
+        val currentlySearchedValue = currentValues.getValue(currentlySearchedPosition)
+        val emptyTilesInArea = currentlySearchedArea.tiles.filter {
+            currentValues.contains(it.position).not()
+        }
+        // all other values in this area are solved
+        if (emptyTilesInArea.isEmpty()) {
+            return true
+        }
+
+
+        // go through empty tiles, and find all areas where they are
+        return emptyTilesInArea.all { emptyTile ->
+            val allAreasForThisEmptyTile: List<SudokuArea> = areasByPosition.getValue(emptyTile.position)
+                .toMutableList().apply {
+                    // remove currently searched Area
+                    remove(currentlySearchedArea)
+                }
+            allAreasForThisEmptyTile.any { allAreaForThisEmptyTile ->
+                allAreaForThisEmptyTile.tiles.filter { it.position != currentlySearchedPosition }.map { currentValues[it.position]?:0 }.contains(currentlySearchedValue)
+            }
+        }
     }
 }

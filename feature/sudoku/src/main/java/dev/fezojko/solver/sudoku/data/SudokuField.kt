@@ -16,9 +16,11 @@ internal data class SudokuField(
     val areasInputModel: SudokuAreasInputModel,
 ) {
 
-    val valueByPositionMap: Map<SudokuPosition, SudokuTile> = areasInputModel.areas.flatMap {
+    val allPositions: List<SudokuPosition> = areasInputModel.areas.flatMap {
         it.positions
-    }.distinct().associateWith {
+    }.distinct()
+
+    val valueByPositionMap: Map<SudokuPosition, SudokuTile> = allPositions.associateWith {
         SudokuTile(
             position = it,
             tileValue = SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue(
@@ -149,7 +151,7 @@ internal data class SudokuField(
         }.let { unsolvedTiles ->
             // we must have same number of empty tiles and same number of possible items to put them to.
             // if we have more possibilities to lower count of empty tiles
-            // or less possibilities to higher count of empty tiles,
+            // or fewer possibilities to higher count of empty tiles,
             // Then this cannot be solved
             val sameSize = unsolvedTiles.size == unsolvedTiles.flatMap {
                 it.possibleValues
@@ -222,15 +224,37 @@ internal data class SudokuField(
             areasInputModel = this.areasInputModel
         )
     }
-    fun getFirstUnsolvedValue(alreadyGuessedValues: List<Pair<SudokuPosition, Int>>): Pair<SudokuPosition, Int>? {
-        this.allValues.forEach { value ->
+    fun getTileWithLeastOptions(alreadyGuessedValues: Map<SudokuPosition, List<Int>>): Pair<SudokuPosition, Int>? {
+        val tileWithLeastValues = this.allValues.minBy { value ->
+            // take the item with least available and not already guess options
             if (value.tileValue is SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue) {
-                (value.tileValue as SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue).possibleValues.forEach { possibleValue ->
-                    val pair = value.position to possibleValue
-                    if (alreadyGuessedValues.contains(pair).not())
-                        return pair
-                }
+                (value.tileValue as SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue)
+                    .possibleValues
+                    .toMutableList()
+                    .also {
+                        it.removeAll(alreadyGuessedValues[value.position]?:emptyList())
+                    }
+                    .size
+                    .also {
+                        if (it == 0) {
+                            return null
+                        }
+                    }
+            } else {
+                Int.MAX_VALUE
             }
+        }
+
+        if (tileWithLeastValues.tileValue is SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue) {
+            return (tileWithLeastValues.tileValue as SudokuTileValueDataModel.FlexibleTileValue.UnsolvedTileValue)
+                .possibleValues
+                .toMutableList()
+                .also {
+                    it.removeAll(alreadyGuessedValues[tileWithLeastValues.position] ?: emptyList())
+                }
+                .let {
+                    tileWithLeastValues.position to it.first()
+                }
         }
 
         return null

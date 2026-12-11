@@ -562,6 +562,28 @@ class SudokuRepositoryImplTest {
         assertIs<FinalSudokuResult.Success>(finalResult)
     }
 
+    @Test
+    fun `Test that generated unsolved sudoku, can be solved without guessing`() = runTest {
+        val unsolvedSudoku = repo.generate(
+            classicSudoku9FieldParams
+        )
+
+        val solvingResult = repo.solve(
+            values = unsolvedSudoku.map {
+                SudokuTileValueInputModel(
+                    it.value,
+                    it.position,
+                    tileType = SudokuInputTileType.FixedValue
+                )
+            },
+            classicSudoku9FieldParams,
+            allowGuessing = false
+        ).last()
+
+        assertIs<FinalSudokuResult.Success>(solvingResult)
+    }
+
+
     private fun List<Int>.toSudokuTileValueInputModel(maxValue: Int = 9): List<SudokuTileValueInputModel> = this.mapIndexedNotNull { index, value ->
             if (value in 1..maxValue) {
                 SudokuTileValueInputModel(
